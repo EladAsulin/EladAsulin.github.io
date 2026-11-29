@@ -186,24 +186,26 @@ function pfill(){const l=inScope();if(!pUse(l))return;const a=pfor(l),want=l.len
     fetch(`fp/${String(p.n).padStart(3,'0')}.jpg`).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(createImageBitmap).then(b=>{PF.ready.push({p,b});while(PF.ready.length>12)PF.ready.shift().b.close()}).catch(()=>{})
       .finally(()=>{PF.busy--;if(shown.i<0||!inScope().includes(shown.film))cut()})}}
 
-function pcut(){const l=inScope();if(!pUse(l))return false;pfill();const ok=PF.ready.filter(x=>l.some(f=>f.id===x.p.f)&&'p'+x.p.n!==shown.i);let c=ok.filter(x=>x.p.f!==shown.film?.id);if(!c.length&&l.length===1)c=ok;if(!c.length)return false;if(l.length>1){const nb=c.filter(x=>!BG.films.has(x.p.f));if(nb.length)c=nb}
+
+const ALT={poison:'eye','home-alt':'habayit','qumra-long':'qumra'},grp=id=>ALT[id]||id;
+function pcut(){const l=inScope();if(!pUse(l))return false;pfill();const ok=PF.ready.filter(x=>l.some(f=>f.id===x.p.f)&&'p'+x.p.n!==shown.i);let c=ok.filter(x=>x.p.f!==shown.film?.id);if(!c.length&&l.length===1)c=ok;if(!c.length)return false;if(l.length>1){const nb=c.filter(x=>!BG.films.has(grp(x.p.f)));if(nb.length)c=nb}
   const x=c[0];PF.ready.splice(PF.ready.indexOf(x),1);if(cv.width!==CV||cv.height!==CV){cv.width=CV;cv.height=CV}cx.drawImage(x.b,0,0,CV,CV);x.b.close();setShape(1);shown={film:F.find(f=>f.id===x.p.f),i:'p'+x.p.n};cv.dataset.frame=shown.i;pfill();label();return true}
 if(PF.on)fetch('fp/pool.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{PF.list=a;pull()}).catch(()=>{PF.on=false;pull()});
 
 const WALL=(()=>{const el=$('#wall');let D=null,SH=null,w0=0,built=0,io=null,far=null,deck=[];
   const ok=(fr,top)=>fr.b.some(i=>i>=1&&i<=4)||top&&fr.b.includes(0);
-  function next(prev,avoid,top){const P=D.port;for(let pass=0;pass<3;pass++){if(!deck.length)deck=shuffle(P.map((_,n)=>n));
-      const k=deck.findIndex(n=>ok(P[n],top)&&P[n].f!==prev&&(pass>0||!avoid.has(P[n].f)));if(k>=0)return deck.splice(k,1)[0];if(pass===0)continue;deck=[]}
-    return P.findIndex(fr=>ok(fr,top)&&fr.f!==prev)}
+  function next(near,avoid,top){const P=D.port,g=n=>grp(P[n].f);for(let pass=0;pass<3;pass++){if(!deck.length)deck=shuffle(P.map((_,n)=>n));
+      const k=deck.findIndex(n=>ok(P[n],top)&&!near.has(g(n))&&(pass>0||!avoid.has(g(n))));if(k>=0)return deck.splice(k,1)[0];if(pass===0)continue;deck=[]}
+    const k=P.findIndex((fr,n)=>ok(fr,top)&&!near.has(g(n)));return k>=0?k:P.findIndex((fr,n)=>!near.has(g(n)))}
   function build(){if(!coarse||!D||!views.firstChild)return;const W=innerWidth,H0=Math.max(500,innerHeight),S=.17*H0,d=.14*H0,c=.05*H0,tall=$('#app').scrollHeight;
     if(built&&W===w0&&built>=tall)return;
     const keep=built&&W===w0,from=keep?el.children.length:0;if(!keep){el.replaceChildren();io?.disconnect();far?.disconnect();deck=[]}w0=W;
     if(!io){io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const im=e.target.firstChild;if(!im.getAttribute('src')){im.src='b/ws-'+im.ws[0]+'.jpg';(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{if(im.getAttribute('src'))im.classList.add('on')})}}},{rootMargin:'150% 0px'});
       far=new IntersectionObserver(es=>{for(const e of es)if(!e.isIntersecting){const im=e.target.firstChild;if(im.getAttribute('src')){im.classList.remove('on');im.removeAttribute('src')}}},{rootMargin:'500% 0px'})}
     const blocks=$$('#home .fb').map(b=>{const r=b.getBoundingClientRect();return [r.top+scrollY,r.bottom+scrollY,b.dataset.s]});
-    let prev=from?D.port[+el.lastChild.dataset.n].f:null;
+    const last=[...el.children].slice(-5).map(b=>grp(D.port[+b.dataset.n].f));
     for(let k=from-1;;k++){const yl=c+k*S,top=yl-d;if(top>tall)break;
-      const avoid=new Set(blocks.filter(b=>b[0]<yl+S&&b[1]>top).map(b=>b[2])),n=next(prev,avoid,k<=0),fr=D.port[n];prev=fr.f;
+      const avoid=new Set(blocks.filter(b=>b[0]<yl+S&&b[1]>top).map(b=>grp(b[2]))),n=next(new Set(last),avoid,k<=0),fr=D.port[n];last.push(grp(fr.f));if(last.length>5)last.shift();
       const b=document.createElement('div');b.className='wb';b.dataset.n=n;b.style.cssText=`top:${top.toFixed(1)}px;height:${(S+d).toFixed(1)}px;clip-path:polygon(0 ${d.toFixed(1)}px,100% 0,100% ${S.toFixed(1)}px,0 ${(S+d).toFixed(1)}px)`;
       const im=new Image();im.alt='';im.decoding='async';im.fr=fr;im.ws=SH[fr.s];const bh=S+d,z=fr.z*Math.max(W/im.ws[2],bh/im.ws[3]),dw=im.ws[2]*z,dh=im.ws[3]*z,tx=fr.fx*W,ty=d+S/2-d*tx/W;
       Object.assign(im.style,{left:Math.min(0,Math.max(W-dw,tx-fr.fx*dw)).toFixed(1)+'px',top:(Math.min(0,Math.max(bh-dh,ty-fr.fy*dh))-im.ws[1]*z).toFixed(1)+'px',width:dw.toFixed(1)+'px'});
@@ -214,7 +216,7 @@ const WALL=(()=>{const el=$('#wall');let D=null,SH=null,w0=0,built=0,io=null,far
     if(window.ResizeObserver)new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(build,300)}).observe(views)}
   return {build}})();
 
-const BG=(()=>{const on=!coarse,st=$('#bst'),G={top:[0,22,40,58,76,94,100],bot:[0,6,24,42,60,78,100]},cur=Array(6).fill(-1),recent=[],films=new Set();let D=null,ahead=null,busy=0,started=0;
+const BG=(()=>{const on=!coarse,st=$('#bst'),G={top:[0,22,40,58,76,94,100],bot:[0,6,24,42,60,78,100]},cur=Array(6).fill(-1),recent=[],films=new Set();let D=null,busy=0,started=0,PLAN=null,want='home',scr=null,step=0,acc=0,panelMove=0;
   const wide=()=>innerWidth>900;
   const poly=(W,H,i)=>[[G.top[i]*W/100,0],[G.top[i+1]*W/100,0],[G.bot[i+1]*W/100,H],[G.bot[i]*W/100,H]];
   const cpath=i=>`polygon(${G.top[i]}% 0,${G.top[i+1]}% 0,${G.bot[i+1]}% 100%,${G.bot[i]}% 100%)`;
@@ -225,24 +227,41 @@ const BG=(()=>{const on=!coarse,st=$('#bst'),G={top:[0,22,40,58,76,94,100],bot:[
   const bands=on?[...Array(6)].map((_,i)=>{const b=document.createElement('div');b.className='band';b.style.clipPath=cpath(i);st.append(b);return b}):[];
   const load=n=>{const fr=D.land[n],im=new Image();im.decoding='async';im.alt='';im.fr=fr;im.n=n;im.src='b/'+fr.s;im.ready=(im.decode?im.decode():new Promise(r=>im.onload=r)).catch(()=>{});return im};
   function layer(i,im){const l=document.createElement('div');l.className='ly';l.append(im);fit(im,i);bands[i].append(l);return l}
-  function pick(){const L=D.land,idx=L.map((_,n)=>n),busyF=new Set(cur.filter(n=>n>=0).map(n=>L[n].f)),out=[];
-    for(let i=0;i<6;i++){const used=new Set([...busyF,...out.map(n=>L[n].f)]);let c=idx.filter(n=>L[n].b.includes(i)&&!used.has(L[n].f)&&!recent.includes(n));
-      if(!c.length)c=idx.filter(n=>L[n].b.includes(i)&&!used.has(L[n].f));if(!c.length)c=idx.filter(n=>L[n].b.includes(i)&&n!==cur[i]);out.push(c[Math.random()*c.length|0])}
-    return out}
-  const prepare=()=>{ahead=pick().map(load)};
-  function deal(set,anim){set.forEach((im,i)=>{cur[i]=im.n;recent.push(im.n);if(recent.length>Math.min(24,D.land.length-8))recent.shift()});films.clear();cur.forEach(n=>films.add(D.land[n].f));
+  const g=n=>grp(D.land[n].f),SCREENS=['home','work','about','contact','film'],shuf=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  
+  function uniq(a){const seen=new Set();return a.map((n,i)=>{if(!seen.has(g(n))){seen.add(g(n));return n}const L=D.land,all=new Set(a.map(g));let c=L.map((_,m)=>m).filter(m=>L[m].b.includes(i)&&!all.has(g(m))&&!seen.has(g(m)));if(!c.length)c=L.map((_,m)=>m).filter(m=>!all.has(g(m))&&!seen.has(g(m)));const m=c[Math.random()*c.length|0];seen.add(g(m));return m})}
+  const fixed=k=>{const a=D?.screens?.land?.[k]||(k==='home'?D?.first?.land:null);return Array.isArray(a)&&a.length===6&&a.every(n=>Number.isInteger(n)&&D.land[n])?uniq(a):null};
+  
+  function schedule(){const L=D.land,idx=L.map((_,n)=>n),log=[];
+    for(let level=0;level<3;level++)for(let t=0;t<60;t++){const plan={},img=new Map();let ok=true;
+      for(const k of SCREENS){const f=fixed(k);plan[k]=f?[f]:[];if(f)f.forEach(n=>{if(img.has(n)&&img.get(n)!==k)log.push(`fixed sets of ${img.get(n)} and ${k} share image ${L[n].id||L[n].s}`);img.set(n,k)})}
+      for(const k of shuf([...SCREENS])){const gu=new Set(plan[k].flat().map(g));
+        while(plan[k].length<4){const set=[];
+          for(const i of shuf([0,1,2,3,4,5])){const left=new Map();idx.forEach(n=>{if(!img.has(n))left.set(g(n),(left.get(g(n))||0)+1)});
+            const c=idx.filter(n=>!gu.has(g(n))&&(level>=2||!img.has(n))&&(level>=1||L[n].b.includes(i)));
+            if(!c.length){ok=false;break}let w=c.map(n=>1+(left.get(g(n))||0)),r=Math.random()*w.reduce((a,b)=>a+b,0),n=c[0];for(let q=0;q<c.length;q++){r-=w[q];if(r<=0){n=c[q];break}}
+            set[i]=n;gu.add(g(n));img.set(n,k)}
+          if(!ok)break;plan[k].push(set)}
+        if(!ok)break}
+      if(ok){if(level)console.warn(`bands: the pool could not meet every rule; relaxed ${level===1?'the band slots':'the band slots and the cross-screen image rule'}`);log.forEach(m=>console.warn('bands: '+m));return {plan,level}}}
+    console.warn('bands: no plan possible (fewer than 24 films?)');return null}
+  function deal(set,anim){set.forEach((im,i)=>{cur[i]=im.n});films.clear();cur.forEach(n=>films.add(g(n)));
     set.forEach((im,i)=>{const b=bands[i];if(!anim){b.replaceChildren();layer(i,im);setTimeout(()=>b.classList.add('on'),150+i*160);return}
       const go=()=>{const l=layer(i,im),from=i%2?'inset(100% 0 0 0)':'inset(0 0 100% 0)';
         if(calm){l.style.opacity=0;l.classList.add('in');l.getBoundingClientRect();l.style.opacity=1}else{l.style.clipPath=from;l.getBoundingClientRect();l.classList.add('in');l.style.clipPath='inset(0)'}
         setTimeout(()=>{while(b.children.length>1)b.firstChild.remove()},1250)};
       Promise.race([im.ready,new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(go,i*140))})}
-  const fixed=k=>{const a=D?.screens?.land?.[k];return Array.isArray(a)&&a.length===6&&a.every(n=>Number.isInteger(n)&&D.land[n])?a:null};
-  function begin(){if(started||!D||!wide())return;started=1;root.classList.add('bands');deal((fixed('home')||D.first.land).map(load),false);prepare()}
+  const pre=new Map(),get=n=>{if(!pre.has(n))pre.set(n,load(n));const im=pre.get(n);pre.delete(n);return im},warm=a=>a&&a.forEach(n=>{if(!pre.has(n))pre.set(n,load(n))});
+  function begin(){if(started||!D||!wide())return;const r=schedule();if(!r)return;PLAN=r.plan;started=1;root.classList.add('bands');scr=want;step=0;acc=0;deal(PLAN[scr][0].map(get),false);warm(PLAN[scr][1]);
+    setTimeout(()=>SCREENS.forEach(k=>warm(PLAN[k][0])),4000)}
   
-  let next=null;function wipe(k){if(!started)return;if(busy){next=k;return}const f=fixed(k),set=f?f.map(load):ahead;if(!set)return;busy=1;deal(set,true);setTimeout(()=>{busy=0;prepare();if(next!=null){const n=next;next=null;wipe(n)}},6*140+1150)}
+  let next=null;function wipe(k,init){want=k;if(!started)return;if(init&&k===scr)return;if(busy){next=k;return}scr=k;step=0;acc=0;busy=1;deal(PLAN[k][0].map(get),true);warm(PLAN[k][1]);setTimeout(()=>{busy=0;if(next!=null){const n=next;next=null;if(n!==scr)wipe(n)}},6*140+1150)}
+  
+  addEventListener('pointermove',e=>{if(root.classList.contains('panel')&&e.clientX>=pane.getBoundingClientRect().left)panelMove=performance.now()},{passive:true});
+  setInterval(()=>{if(!started||step>=3||document.hidden||busy||performance.now()-panelMove<1500||isPlaying())return;acc+=250;if(acc<10000)return;acc=0;step++;busy=1;deal(PLAN[scr][step].map(get),true);warm(PLAN[scr][step+1]);setTimeout(()=>busy=0,6*140+1150)},250);
   if(on){fetch('b/bands.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(!d.land?.length||!d.first?.land)throw 0;D=d;begin()}).catch(()=>{});
     let rt=0;addEventListener('resize',()=>{if(!started){begin();return}clearTimeout(rt);rt=setTimeout(()=>bands.forEach((b,i)=>b.querySelectorAll('img').forEach(im=>fit(im,i))),120)})}
-  return {wipe,films}})();
+  return {wipe,films,schedule:()=>D&&schedule(),plan:()=>PLAN,grp:n=>g(n),data:()=>D,ff:()=>{acc=10000}}})();
 
 async function pull(){if(coarse||PF.on&&!PF.list)return;if(pUse(inScope())){pfill();return}const list=inScope();if(!list.length)return;const want=Math.min(POOL,list.length===1?2:list.length);
   while(decks.length+loading<want){
@@ -376,7 +395,7 @@ contact:()=>`<p class="t lb">${W('lb-m','Email')}</p><p class="t v"><bdi dir="lt
 function sect(p){return `<section id="${p}" class="${p==='home'?'col':'pn'}"${p==='film'&&cur?` style="--a:${cur.aspect.split('/').reduce((a,b)=>a/b).toFixed(4)}"`:''}>${T[p]()}</section>`}
 function route(first,keep){if(coarse&&location.hash==='#work'){history.replaceState(null,'',location.pathname+location.search);route.feed=1}const h=location.hash.slice(1)||'home',m=h.match(/^film[-/](.+)$/);cur=m&&F.find(f=>f.id===m[1]);
  const p=cur?'film':T[h]&&h!=='film'?h:'home',sy=pane.scrollTop,was=page,open=p!=='home';stopPv();$('video')?.pause();if(was==='work'&&p==='film')wsy=sy;page=p;acc=0;lx=null;stopDrift();drift=null;tag.textContent='';clearTimeout(aim.t);
- if(!keep&&h!==lastH){pl.clear();if(!first&&lastH!==null)BG.wipe(p)}lastH=h;
+ if(!keep&&h!==lastH){pl.clear();BG.wipe(p,first||lastH===null)}lastH=h;
  if(first||keep||!views.firstChild){views.innerHTML=sect('home');watchHome()}
  clearTimeout(route.c);if(open){S=pl;pane.innerHTML=sect(p);S=seen;watch()}else route.c=setTimeout(()=>{if(page==='home')pane.innerHTML=''},700);
  root.classList.toggle('panel',open);panel.inert=!open;$('#up').hidden=p!=='film';
