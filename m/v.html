@@ -21,13 +21,13 @@ input[type=range]{width:90px;accent-color:#fff}
 </style></head><body>
 <div id="st"></div><div id="dim"></div>
 <div class="tx"><h1>Elad Asulin</h1><p>creating stories</p></div>
-<div class="sw"><button id="mA" aria-pressed="true">A · ping-pong</button><button id="mB" aria-pressed="false">B · once, then hold</button><label>Dim <input id="dm" type="range" min="0" max=".8" step=".02" value=".4"></label><button id="wb">Wipe</button></div>
+<div class="sw"><button id="mA" aria-pressed="false">A · ping-pong</button><button id="mB" aria-pressed="true">B · arrives moving, lands on the still</button><label>Dim <input id="dm" type="range" min="0" max=".8" step=".02" value=".4"></label><button id="wb">Wipe</button></div>
 <div id="meter"></div>
 <script>
 /* the opening six (first.land) and their clips in v/: NAME-pp.mp4 = forward + backward in one file (loops with no jump),
    NAME-once.mp4 = ends exactly on the chosen frame (plays once, then holds); off = seconds into -pp where the chosen frame sits */
-const CLIP={40:{v:'qumra',fps:25,off:12},14:{v:'eye',fps:24,off:12},43:{v:'habayit',fps:24,off:12},41:{v:'we4g',fps:25,off:12},4:{v:'bird-song',fps:25,off:12},27:{v:'penguins',fps:24,off:0}};
-let D,MODE=new URLSearchParams(location.search).get('mode')==='B'?'B':'A';   /* v.html?mode=B opens in B */
+const CLIP={40:{v:'qumra',fps:25,off:12,n:25},14:{v:'eye',fps:24,off:12,n:24},43:{v:'habayit',fps:24,off:12,n:24},41:{v:'we4g',fps:25,off:12,n:25},4:{v:'bird-song',fps:25,off:12,n:20},27:{v:'penguins',fps:24,off:0,n:27}};   /* n = frames in NAME-once.mp4 */
+let D,MODE=new URLSearchParams(location.search).get('mode')==='A'?'A':'B';   /* B is the default; v.html?mode=A opens in A */
 const LAND={top:[0,22,40,58,76,94,100],bot:[0,6,24,42,60,78,100]};
 const st=document.getElementById('st'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function poly(W,H,i){const T=LAND.top,B=LAND.bot;return [[T[i]*W/100,0],[T[i+1]*W/100,0],[B[i+1]*W/100,H],[B[i]*W/100,H]]}
@@ -62,10 +62,26 @@ function show(set,anim){set.forEach((el,i)=>{cur[i]=el.n;recent.push(el.n);if(re
       setTimeout(()=>{while(b.children.length>1){b.firstChild.querySelector('video')?.removeAttribute('src');b.firstChild.remove()}},1250)};
     Promise.race([el.ready,new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(run,i*140))})}
 const opening=()=>D.first.land.map(clip);
+/* B: every band arrives moving. Each clip is loaded, seeked to its first frame and paused inside its (still hidden) band before anything starts;
+   then band i starts at i*140ms: its clip plays from frame 0 and its wipe runs, both over the same T, so the clip's last frame (= the still) lands
+   exactly when the band settles. T = 1.1s and the clip's playbackRate is fitted to it (0.7-1.4); outside that range the rate is clamped and that band's wipe takes the clip's own length instead. */
+const SY=[],DBG=/debug/.test(location.search),WIPE=1.1,from=i=>i%2?'inset(100% 0 0 0)':'inset(0 0 100% 0)';
+const seek0=v=>new Promise(r=>{const t=setTimeout(r,600);v.addEventListener('seeked',()=>{clearTimeout(t);r()},{once:true});v.pause();v.currentTime=0});
+async function enterB(){busy=1;const set=D.first.land.map(clip);set.forEach((v,i)=>{cur[i]=v.n});
+  const ls=set.map((v,i)=>{const l=layer(i,v);if(calm)l.style.opacity=0;else l.style.clipPath=from(i);return l});
+  await Promise.all(set.map(v=>v.ready.then(()=>seek0(v))));
+  bands.forEach(b=>{b.style.transition='none';b.classList.add('on')});
+  set.forEach((v,i)=>setTimeout(()=>{const span=(v.c.n-1)/v.c.fps;let rate=span/WIPE,T=WIPE;if(rate<.7||rate>1.4){rate=Math.min(1.4,Math.max(.7,rate));T=span/rate}
+    const l=ls[i],start=()=>{const t0=performance.now();l.addEventListener('transitionend',()=>{SY[i]={...SY[i],land:Math.round(performance.now()-t0)}},{once:true});v.addEventListener('ended',()=>{SY[i]={...SY[i],end:Math.round(performance.now()-t0)}},{once:true});SY[i]={T:Math.round(T*1000),rate:+rate.toFixed(2)};l.classList.add('in');l.style.transitionDuration=(calm?.4:T)+'s';l.getBoundingClientRect();if(calm)l.style.opacity=1;else l.style.clipPath='inset(0)';
+      /* safety: if playback ran late, put it on the last frame (the still) when the band has landed */
+      setTimeout(()=>{if(!v.ended){v.pause();v.currentTime=Math.max(0,v.duration-.001)}},T*1000+180);
+      setTimeout(()=>{const b=bands[i];while(b.children.length>1){b.firstChild.querySelector('video')?.removeAttribute('src');b.firstChild.remove()}},T*1000+250)};
+    v.playbackRate=rate;v.defaultPlaybackRate=rate;v.play().then(start,start)},i*140));
+  setTimeout(()=>busy=0,5*140+1700)}
 let onClips=true,busy=0;
-/* Wipe: the clips give way to six random stills, the next Wipe brings the six clips back (so B can be seen playing in again) */
-function wipe(){if(busy)return;busy=1;const set=onClips?pickSet().map(still):opening();onClips=!onClips;show(set,true);setTimeout(()=>busy=0,6*140+1150)}
-function setMode(m){if(m===MODE)return;MODE=m;mA.setAttribute('aria-pressed',m==='A');mB.setAttribute('aria-pressed',m==='B');
+/* Wipe: in B the six clips arrive again (only these six have clips so far); in A the clips give way to six random stills and the next Wipe brings them back */
+function wipe(){if(busy)return;if(MODE==='B'){onClips=true;enterB();return}busy=1;const set=onClips?pickSet().map(still):opening();onClips=!onClips;show(set,true);setTimeout(()=>busy=0,6*140+1150)}
+function setMode(m){if(m===MODE||busy)return;MODE=m;mA.setAttribute('aria-pressed',m==='A');mB.setAttribute('aria-pressed',m==='B');if(m==='B'){onClips=true;enterB();return}
   if(onClips)bands.forEach((b,i)=>{const old=b.querySelector('video');if(!old)return;const v=clip(old.n);old.removeAttribute('src');old.load();old.replaceWith(v);place(v,i);v.ready.then(()=>go(v))})}
 addEventListener('resize',()=>bands.forEach((b,i)=>b.querySelectorAll('img,video').forEach(el=>place(el,i))));
 /* hidden tab: everything stops; back: A resumes, B stays on its held frame */
@@ -75,7 +91,7 @@ document.getElementById('wb').onclick=wipe;
 const dm=document.getElementById('dm');dm.oninput=()=>document.documentElement.style.setProperty('--d',dm.value);
 /* meter: page frame rate and the videos' dropped frames */
 const meter=document.getElementById('meter');let fN=0,fT=performance.now();(function tick(t){fN++;if(t-fT>=1000){const q=vids().map(v=>v.getVideoPlaybackQuality?.()).filter(Boolean),tot=q.reduce((a,x)=>a+x.totalVideoFrames,0),drop=q.reduce((a,x)=>a+x.droppedVideoFrames,0);
-  meter.textContent=`${Math.round(fN*1000/(t-fT))} fps · ${vids().filter(v=>!v.paused).length} playing · video frames ${tot}, dropped ${drop} · ${innerWidth}×${innerHeight}`;fN=0;fT=t}requestAnimationFrame(tick)})(fT);
-fetch('b/bands.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;show(opening(),false)});
+  meter.textContent=`${Math.round(fN*1000/(t-fT))} fps · ${vids().filter(v=>!v.paused).length} playing · video frames ${tot}, dropped ${drop} · ${innerWidth}×${innerHeight}`+(DBG?'\n'+SY.map((x,i)=>x?`band ${i+1}: wipe ${x.T}ms rate ${x.rate} · landed ${x.land??'-'} · clip ended ${x.end??'-'}`:'').join('\n'):'');fN=0;fT=t}requestAnimationFrame(tick)})(fT);
+fetch('b/bands.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;if(MODE==='B')enterB();else show(opening(),false)});
 </script>
 </body></html>
