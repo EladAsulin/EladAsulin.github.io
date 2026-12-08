@@ -494,7 +494,7 @@ function makeCut(heading) {
   const cv = document.createElement('canvas'); cv.className = 'cut'; document.body.appendChild(cv);
   const ctx = cv.getContext('2d'), tc = document.createElement('canvas'), tctx = tc.getContext('2d');
   const tcA = document.createElement('canvas'), tcAx = tcA.getContext('2d');
-  const st = { scale: 1, opening: 0, ox: 0, oy: 0, depth: 0, end: 1200, dpr: Math.min(devicePixelRatio || 1, 2) };
+  const st = { scale: 1, opening: 0, ox: 0, oy: 0, depth: 0, end: 1200, dpr: Math.min(devicePixelRatio || 1, 2), w: innerWidth, h: innerHeight };
   const bl = new Map();
   const baseline = f => { if (bl.has(f)) return bl.get(f); const pr = document.createElement('span'), mk = document.createElement('span');
     Object.assign(pr.style, { position: 'fixed', visibility: 'hidden', whiteSpace: 'nowrap', font: f }); Object.assign(mk.style, { display: 'inline-block', width: 0, height: 0, verticalAlign: 'baseline' });
@@ -506,12 +506,15 @@ function makeCut(heading) {
     return '#' + (0xffffff ^ n).toString(16).padStart(6, '0'); })();
   // clean opening: letters fade from amber to holes; no amber halo left on the letter edges (Elad 7.12 "not clean")
   const draw = () => { if (!tc.width || !tc.height) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = brand; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = brand; ctx.fillRect(0, 0, st.w, st.h);
     ctx.save(); ctx.translate(st.ox, st.oy); ctx.scale(st.scale, st.scale); ctx.translate(-st.ox, -st.oy);
-    ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = st.opening; ctx.drawImage(tc, 0, 0, innerWidth, innerHeight);
-    if (st.opening < 1) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - st.opening; ctx.drawImage(tcA, 0, 0, innerWidth, innerHeight); }
+    ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = st.opening; ctx.drawImage(tc, 0, 0, st.w, st.h);
+    if (st.opening < 1) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - st.opening; ctx.drawImage(tcA, 0, 0, st.w, st.h); }
     ctx.restore(); };
-  const sync = () => { cv.width = innerWidth * st.dpr; cv.height = innerHeight * st.dpr; tc.width = cv.width; tc.height = cv.height;
+  // v24: size the bitmap from the canvas's own CSS box, not innerWidth/innerHeight. On iPhone Safari 100vh (the canvas) is taller than innerHeight,
+  // so the bitmap got stretched and the headline dropped ~17px and grew at the hand-off (Elad 8.12 jump before the dive)
+  const sync = () => { const cb = cv.getBoundingClientRect(); st.w = cb.width || innerWidth; st.h = cb.height || innerHeight;
+    cv.width = Math.round(st.w * st.dpr); cv.height = Math.round(st.h * st.dpr); tc.width = cv.width; tc.height = cv.height;
     tctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0); tctx.fillStyle = '#fff'; tctx.textBaseline = 'alphabetic';
     // v23: SplitText can leave an empty .it shell — use the one that really holds the word (an empty one has a 0-width rect, the old bug behind the 'fade' dive)
     const it = [...heading.querySelectorAll('.it')].find(e => e.textContent.trim() && e.getBoundingClientRect().width > 0), r = (it || heading).getBoundingClientRect();
@@ -543,7 +546,7 @@ function makeCut(heading) {
         let best = 0, bk = -1; for (let k = 0; k < W * H; k++) if (D[k] > best) { best = D[k]; bk = k; }
         if (bk >= 0) { const bx = bk % W, by = (bk / W) | 0; st.ox = (x0 + bx + .5) / d; st.oy = (y0 + by + .5) / d;
           st.depth = best / 3 / d;   // css px from the origin to the nearest stroke edge
-          const R = Math.max(Math.hypot(st.ox, st.oy), Math.hypot(innerWidth - st.ox, st.oy), Math.hypot(st.ox, innerHeight - st.oy), Math.hypot(innerWidth - st.ox, innerHeight - st.oy));
+          const R = Math.max(Math.hypot(st.ox, st.oy), Math.hypot(st.w - st.ox, st.oy), Math.hypot(st.ox, st.h - st.oy), Math.hypot(st.w - st.ox, st.h - st.oy));
           st.end = Math.max(innerWidth < 768 ? 800 : 1200, 1.25 * R / Math.max(.5, st.depth));   // the hole must cover the whole viewport at the end of the zoom
           const a = tctx.getImageData(Math.round(st.ox * d), Math.round(st.oy * d), 1, 1).data[3];
           window.__dive = { ox: st.ox, oy: st.oy, depth: st.depth, end: st.end, R, inkAlphaAtOrigin: a }; } } }
