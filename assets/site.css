@@ -1,0 +1,242 @@
+/* Elad Asulin — site v3 beta. Technique after the productionportugal-web-style skill; palette: deep blue + amber.
+   White text with mix-blend-mode:difference turns amber on the blue and inverts over footage. */
+:root{
+  --brand:#0a3cc8;      /* deep blue: loader, cut screen, transition bars (white in difference = #f5c337 amber) */
+  --blob-1:#1a55f5; --blob-2:#031a72; --vignette:#010a2ed9;
+  --amber:#ffab2e;      /* accent: focus ring, cursor corners, selected marks */
+  --wipe:#ffd88e;       /* wipe bar inside difference groups: shows as amber on the blue */
+  --ink:#02061a; --paper:#fff; --nav:rgba(255,255,255,.82); --grey:#8d93a8;
+  --sans:"Inter Tight","Neue Haas Grotesk Display Pro",Impact,"Arial Narrow",sans-serif;
+  --serif:"Instrument Serif","PP Eiko",Georgia,serif;
+  --gutter:10px;
+  --navfs:clamp(44px,3.6vw,60px);   /* v17: nav ~5x (Elad 8.12), left column */
+  --navw:calc(6.4 * var(--navfs));  /* widest link "[ CONTACT ]" ~6.1em */
+  --io:cubic-bezier(.76,0,.24,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--paper);font-family:var(--sans);font-weight:700;font-size:12px;line-height:.96;letter-spacing:-.03em;-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:inherit;text-transform:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.it{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0;text-transform:none}
+.up{text-transform:uppercase}
+html.intro #header,html.intro #main{visibility:hidden}
+
+/* ---------- background loops ---------- */
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--ink)}
+#bg .ap{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+#bg .ap.on{visibility:visible;z-index:1}
+#bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;background:var(--ink)}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 50%,transparent 35%,rgba(1,8,40,.55) 100%),rgba(2,10,45,.16);transition:background-color .6s var(--io)}
+#veil::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.42) 0,rgba(0,0,0,.22) calc(var(--navw) * .8),rgba(0,0,0,0) calc(var(--navw) * 1.5))}   /* v17: shade behind the left nav column */
+html[data-page=work] #veil,html[data-page=film] #veil{background-color:rgba(2,8,30,.38)}
+html[data-page=about] #veil,html[data-page=contact] #veil{background-color:rgba(2,10,45,.45)}
+#peek{position:fixed;left:calc(var(--navw) + 2*var(--gutter));top:calc(42px + 2*var(--gutter));width:calc(50% - var(--navw) - 4*var(--gutter));aspect-ratio:16/9;z-index:2;pointer-events:none;
+  background:center/cover no-repeat;clip-path:inset(50% 50%);transition:clip-path .5s var(--io)}
+#peek.on{clip-path:inset(0 0)}
+
+/* ---------- header ---------- */
+.header{position:fixed;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:flex-start;padding:var(--gutter);z-index:20;pointer-events:none;
+  text-shadow:0 2px 24px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}   /* v17: no difference blend (the big nav went muddy over footage); solid white + shade like #main */
+.header a{pointer-events:auto}
+.logo{font-size:clamp(18px,1.6vw,26px);font-weight:900;text-transform:uppercase;line-height:.85;letter-spacing:-.04em;max-width:6.5em}
+/* v17 (Elad 8.12): nav ~5x, stacked in a column on the left edge, a little above the middle */
+.nav{position:fixed;left:var(--gutter);top:46%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:.16em;
+  font-size:var(--navfs);font-weight:700;line-height:.96;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
+.nav a{color:var(--nav);position:relative;padding:.03em 0;transition:color .3s}
+.nav a:hover,.nav a[aria-current]{color:#fff}
+.nav a[aria-current]::after{content:"";position:absolute;left:0;right:0;bottom:-.04em;height:max(3px,.06em);background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.nav a:focus-visible{outline-width:3px;outline-offset:6px}
+
+/* ---------- pages ---------- */
+#main{position:fixed;inset:0;z-index:3;outline:none}
+.pg{position:absolute;inset:0;padding:calc(42px + 3*var(--gutter)) var(--gutter) var(--gutter)}
+/* home/about/contact: everything white -> amber on blue, negative on footage. The blend sits on #main (its backdrop is the page), not on the section inside it */
+/* Elad 7.12 "not clean": no difference blend over footage (muddy colours, grey wipe blocks). Solid white text, solid amber wipe bars, soft shade for legibility */
+html[data-page=home] #main,html[data-page=about] #main,html[data-page=contact] #main{mix-blend-mode:normal}
+html[data-page=home] #main::before,html[data-page=about] #main::before,html[data-page=contact] #main::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0) 55%)}
+#main .stmt{color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+#main .wl>.mk{background:#f5c337}
+
+/* wipe lines: a bar grows, the text is switched on under it, the bar retracts */
+/* v17: the tight line-height cut descenders (g, @, italic tails) and edge glyphs. The clip box gets room below and at the sides
+   (padding), a matching negative margin keeps the layout where it was, and the bar keeps the old line box (inset = the same room). */
+.wl{--dsc:.3em;--sd:.08em;position:relative;display:block;overflow:hidden;padding:0 var(--sd) var(--dsc);margin:0 calc(-1 * var(--sd)) calc(-1 * var(--dsc))}
+.wl>.ct{position:relative;display:block}
+.js-wipe .wl>.ct{visibility:hidden}
+.wl>.mk{position:absolute;inset:0 var(--sd) var(--dsc);background:#fff;transform:scaleX(0);transform-origin:right center;pointer-events:none}
+.ct-grid .wl:has(>.ct>.v){font-size:clamp(26px,4.6vw,88px)}   /* so the em room above matches the big email/phone, not the 12px label */
+
+/* statement (home / about / contact): right-aligned, bottom-anchored */
+.stmt{position:absolute;right:var(--gutter);bottom:var(--gutter);text-align:right;text-transform:uppercase;font-weight:900;font-size:clamp(44px,6.67vw,128px);line-height:.85;letter-spacing:-.03em}
+.stmt .it{font-size:1.04em;line-height:.8}
+.home-name{font-size:clamp(52px,9vw,172px)}
+.para{position:absolute;right:var(--gutter);top:calc(42px + 3*var(--gutter));width:min(30em,46vw);font-size:20px;line-height:.98;font-weight:700;text-align:left}
+.para p+p{margin-top:.8em}
+.meta{position:absolute;left:var(--gutter);bottom:var(--gutter);text-transform:uppercase;color:#fff}
+
+/* contact */
+.ct-grid{position:absolute;right:var(--gutter);bottom:var(--gutter);text-align:right}
+.ct-grid .lb{text-transform:uppercase;margin:26px 0 6px}
+.ct-grid .lb:first-child{margin-top:0}
+.ct-grid .v{display:block;font-weight:900;font-size:clamp(26px,4.6vw,88px);line-height:.88;letter-spacing:-.04em;text-transform:uppercase}
+.ct-grid .v.mail{text-transform:none}
+.ct-grid .acts{display:flex;justify-content:flex-end;gap:18px;margin-top:8px;text-transform:uppercase}
+.ct-grid .acts>*{padding:2px 0}
+
+/* work: a dark panel on the right half; the loop stays visible on the left */
+.pg.work{padding:0}
+.wpanel{position:absolute;top:0;right:0;bottom:0;width:50%;background:rgba(0,0,0,.74);overflow-y:auto;overscroll-behavior:contain;padding:calc(42px + 3*var(--gutter)) var(--gutter) 40vh;scrollbar-width:thin;scrollbar-color:#fff3 transparent}
+.wstmt{position:absolute;left:var(--gutter);bottom:var(--gutter);mix-blend-mode:difference;text-transform:uppercase;font-weight:900;font-size:clamp(44px,6.67vw,128px);line-height:.85}
+.wcat{margin:0 0 34px}
+.wcat h2{font:inherit;display:inline-block;background:#fff;color:#000;padding:2px 6px;min-width:113px;margin-bottom:8px;text-transform:uppercase}
+.row{position:relative;display:grid;grid-template-columns:3.4em 1fr auto;gap:10px;padding:7px 6px 8px;text-transform:uppercase;width:100%;text-align:left;transition:opacity .42s;border-top:1px solid #ffffff1a}
+.wpanel.hov .row{opacity:.52}.wpanel.hov .row.hv{opacity:1}
+.row .n{color:var(--grey)}
+/* v24: film cards - on desktop the card wrappers dissolve into the row grid (unchanged look); the still is mobile only */
+.row .card,.row .cap{display:contents}
+.row .th{display:none}
+.row .t{font-size:20px;line-height:.92;font-weight:800}
+.row .d{display:block;grid-column:2/4;text-transform:none;letter-spacing:-.01em;font-weight:700;font-size:13px;line-height:1.12;color:#c9cddb;margin-top:5px;max-width:40em}
+.row .c{color:var(--grey);text-align:right;max-width:16em;line-height:1.05}
+.row .m{position:absolute;inset:0;background:#fff;mix-blend-mode:difference;transform:scaleX(0);transform-origin:left center;pointer-events:none}
+.js-wipe .row .rc{visibility:hidden}
+.row:hover .t,.row:focus-visible .t{color:var(--amber)}
+
+/* film view */
+.pg.film{padding-left:calc(var(--navw) + 2*var(--gutter));display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:var(--gutter);background:linear-gradient(to top,rgba(0,0,0,.82) 0,rgba(0,0,0,.55) 60%,rgba(0,0,0,.35) 100%)}
+.fwrap{display:grid;grid-template-columns:minmax(0,1fr) min(26em,34vw);gap:20px;align-items:end;min-height:0;flex:1}
+.fwrap.port{grid-template-columns:auto minmax(0,1fr)}
+.screen{position:relative;background:#000;max-height:calc(100vh - 42px - 6*var(--gutter));max-width:100%;justify-self:start;align-self:end}
+.screen video{display:block;width:100%;height:100%;max-height:calc(100vh - 42px - 6*var(--gutter));background:#000;object-fit:contain}
+.finfo{padding-bottom:2px}
+.finfo .back{display:inline-block;text-transform:uppercase;margin-bottom:22px;color:var(--nav)}
+.finfo .h{font-size:32px;line-height:.9;text-transform:uppercase;font-weight:900;letter-spacing:-.03em}
+.finfo .d{font-size:20px;line-height:.98;margin-top:14px;letter-spacing:-.02em}
+.finfo small{display:block;color:#fff9;margin:14px 0 2px;text-transform:uppercase}
+.eps{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;text-transform:uppercase}
+.eps button[aria-current]{color:var(--amber)}
+
+/* page transition bars */
+#bars{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;pointer-events:none}
+#bars i{flex:1;background:var(--brand);transform:translateX(101%)}
+
+/* ---------- loader ---------- */
+.loader{position:fixed;inset:0;z-index:60;overflow:hidden;display:none}
+html.intro .loader{display:block}
+.blobs{position:absolute;inset:0;background:var(--brand);overflow:hidden}
+.blobs::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent 30%,var(--vignette) 130%);opacity:var(--vig,1);z-index:2}
+.blob{position:absolute;border-radius:43% 57% 65% 35%/55% 45% 61% 39%;opacity:.85;animation:sweep infinite alternate ease-in-out;will-change:transform}
+.blob:nth-child(1){width:90vw;height:90vh;background:var(--blob-1);top:-10vh;left:-10vw;filter:blur(80px);animation-duration:25s}
+.blob:nth-child(2){width:45vw;height:45vw;background:var(--blob-2);top:10vh;left:10vw;filter:blur(50px);animation-duration:15s}
+.blob:nth-child(3){width:25vw;height:30vw;background:var(--blob-1);bottom:0;right:10vw;filter:blur(40px);animation-duration:8s;animation-direction:alternate-reverse}
+.blob:nth-child(4){width:60vw;height:50vh;background:var(--blob-2);top:40vh;right:-10vw;filter:blur(60px);border-radius:60% 40% 30% 70%/60% 30% 70% 40%;animation:fig8 20s infinite linear}
+.blob:nth-child(5){width:35vw;height:35vw;background:var(--blob-1);top:50vh;left:50vw;filter:blur(45px);animation-duration:11s}
+@keyframes sweep{0%{transform:translate3d(0,0,0) scale(.8) rotate(0)}50%{transform:translate3d(30vw,20vh,0) scale(1.5) rotate(90deg)}100%{transform:translate3d(-20vw,40vh,0) scale(.9) rotate(180deg)}}
+@keyframes fig8{0%,100%{transform:none}25%{transform:translate3d(-40vw,-30vh,0) scale(1.2)}50%{transform:translate3d(-80vw,0,0) scale(.9)}75%{transform:translate3d(-40vw,30vh,0) scale(1.3)}}
+/* v17 (Elad 8.12): no transparent band around the headline any more (it read as a blue strip over the names). Instead each column is
+   only as wide as the room beside the headline (--cw, set from JS), titles that do not fit end in an ellipsis, the [NN] never shrinks.
+   Same 10px edge margin on both sides; nothing is clipped at the screen edge. */
+.col{--cw:min(36vw,520px);position:absolute;top:0;bottom:0;width:var(--cw);padding:5px 10px;overflow:hidden;z-index:4;mix-blend-mode:difference}
+.col.l{left:0}.col.r{right:0}
+.clist{display:flex;flex-direction:column;gap:clamp(4px,.43vw,7px);font-size:var(--cfs,clamp(8px,.72vw,13px));font-weight:900;line-height:.95;text-transform:uppercase;will-change:transform}
+.col.r .clist{align-items:flex-end}
+/* v18 (Elad 8.12): names always visible — the font shrinks to fit the room (JS sets --cfs), a long name wraps to a 2nd line; never "…", never numbers only */
+.clist div{display:flex;gap:.55em;opacity:0;max-width:100%;min-width:0}
+.clist div span{flex:none;white-space:nowrap}
+.col.l .clist div span:last-child,.col.r .clist div span:first-child{flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:break-word}
+.col.r .clist div span:first-child{text-align:right}
+.col.measure .clist div span{white-space:nowrap!important}
+/* v20 (Elad 8.12, mobile): no shade. With no room beside the headline the names run full height under it in a quiet pale blue,
+   so the amber headline reads on top */
+#loader.over .col{mix-blend-mode:normal;color:rgba(214,228,255,.4)}
+.heading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:fit-content;max-width:15em;text-wrap:balance;text-align:right;font-size:clamp(30px,2.78vw,40px);font-weight:900;line-height:.9;text-transform:uppercase;letter-spacing:-.01em;mix-blend-mode:difference;z-index:5;visibility:hidden}
+.heading .line{position:relative;display:block;overflow:hidden;line-height:92%}
+.heading .ct{position:relative;z-index:1;display:block;visibility:hidden}
+.heading .mk{position:absolute;inset:0;background:var(--wipe);transform:scaleX(0);transform-origin:right center}
+.tap{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;text-transform:uppercase;mix-blend-mode:difference;padding:14px 18px;white-space:nowrap}
+.cut{position:fixed;inset:0;width:100vw;height:100vh;z-index:100;pointer-events:none;opacity:0;visibility:hidden}
+
+/* ---------- cursor (fine pointers only) ---------- */
+#cursor{position:fixed;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:200;pointer-events:none;display:none;transition:width .72s cubic-bezier(.16,1,.3,1),height .72s cubic-bezier(.16,1,.3,1),margin .72s cubic-bezier(.16,1,.3,1)}
+html.fine #cursor{display:block}
+html.fine,html.fine a,html.fine button{cursor:none}
+#cursor i{position:absolute;width:6px;height:6px;border:0 solid var(--amber)}
+#cursor .c1{left:0;top:0;border-left-width:1.5px;border-top-width:1.5px}#cursor .c2{right:0;top:0;border-right-width:1.5px;border-top-width:1.5px}
+#cursor .c3{left:0;bottom:0;border-left-width:1.5px;border-bottom-width:1.5px}#cursor .c4{right:0;bottom:0;border-right-width:1.5px;border-bottom-width:1.5px}
+#cursor .x{position:absolute;inset:0;mix-blend-mode:difference;transition:opacity .3s}
+#cursor .x::before,#cursor .x::after{content:"";position:absolute;background:#fff}
+#cursor .x::before{left:50%;top:9px;bottom:9px;width:1px}#cursor .x::after{top:50%;left:9px;right:9px;height:1px}
+#cursor .lbl{position:absolute;inset:0;display:grid;place-items:center;text-transform:uppercase;color:#fff;mix-blend-mode:difference;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .65s cubic-bezier(.22,1,.36,1)}
+#cursor.big{width:58px;height:32px;margin:-16px 0 0 -29px}
+#cursor.big .x{opacity:0}#cursor.big .lbl{opacity:1;transform:none}
+
+/* ---------- mobile ---------- */
+@media (max-width:991px){
+  .heading{width:64%;text-align:center;font-size:clamp(15px,4.2vw,22px)}
+}
+@media (max-width:767px){
+  .heading{width:90vw;max-width:none;font-size:12.4vw;line-height:.9}   /* v20: mobile headline ~90% of the width */
+  /* v22 mobile (Elad 8.12 "the centre stays, the height changes"): logo + nav (28px) as one left-aligned block, a little above the
+     middle of the screen. --bt = block top, --mtop = where content that would sit under it starts (just below the block) */
+  :root{--navfs:28px;--bt:calc(40vh - 64px);--mtop:calc(var(--bt) + 26px + 3*28px + 26px)}
+  .logo{position:fixed;left:var(--gutter);top:var(--bt);font-size:18px}
+  .nav{top:calc(var(--bt) + 26px);transform:none;gap:.12em}
+  #veil::after{background:radial-gradient(240px 150px at 70px calc(var(--bt) + 62px),rgba(0,0,0,.5) 0,rgba(0,0,0,.28) 45%,rgba(0,0,0,0) 100%)}   /* shade behind the block only */
+  /* v24 (Elad 8.12): work + film use the full screen. The section itself scrolls natively; the list starts below the nav block at rest
+     and glides up to a soft fade at the top edge; the dark backing is a full-height soft gradient that stays put */
+  .pg.work,.pg.film{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 64px);mask-image:linear-gradient(to bottom,transparent 0,#000 64px)}
+  html[data-page=work] #veil{background-color:rgba(2,8,30,.14)}   /* v25: the films behind stay clearly visible on the mobile Work page */
+  .wpanel{position:relative;inset:auto;width:100%;background:none;overflow:visible;padding:calc(var(--mtop) + var(--gutter)) var(--gutter) 30vh}
+  /* v25 (Elad 8.12): on Work / About / film the logo+nav block glides up to the top-left (nav at .75x) and the page uses the screen
+     below it; on Home / Contact it glides back down. Transform only, eased like the site's other moves. html.top is set by site.js */
+  html[data-page=work],html[data-page=about],html[data-page=film]{--mtop:118px}
+  .header{z-index:45}   /* above the transition bars, so the glide is seen while the bars sweep */
+  #header,#veil::after,.nav{transition:transform 1s cubic-bezier(.25,.1,.04,1),opacity .35s ease}
+  .nav{transform-origin:0 0}
+  html.top #header,html.top #veil::after{transform:translateY(calc(16px - var(--bt)))}
+  html.top .nav{transform:scale(.75)}
+  html.hdr-off #header{transform:translateY(-36px);opacity:0;transition-duration:.45s,.35s}
+  html.top.hdr-off #header{transform:translateY(calc(16px - var(--bt) - 36px))}
+  html.hdr-off #header a{pointer-events:none}
+  html.hdr-off #veil::after{opacity:0}
+  html.nt #header,html.nt #veil::after,html.nt .nav{transition:none!important}
+  /* v24 (Elad 8.12): about text centred, 80% wide, bigger and airier, below the logo+nav block */
+  .about .para{top:calc(var(--mtop) + 4px);left:10%;right:10%;width:auto;font-size:clamp(17px,4.9vw,19px);line-height:1.28}
+  .pg.film{padding:calc(var(--mtop) + var(--gutter)) var(--gutter) 48px}
+  .wstmt,#peek{display:none}
+  /* v25 mobile Work (Elad 8.12 "much smaller icons, the films stay behind"): 2-column grid of small stills, [NN] + title under each,
+     no description, no dark backing — only a soft shadow under the captions. Each still is still pushed into the frame by the scroll. */
+  .pg.work{overflow-x:hidden}
+  .wpanel{padding-left:5vw;padding-right:5vw}
+  .wcat{display:grid;grid-template-columns:1fr;row-gap:7vw;margin:0 0 10vw}   /* v26: one small film per row, zig-zag left/right (Elad 8.12) */
+  .wcat h2{grid-column:1/-1;justify-self:start;margin:0 0 2px;font-size:11px;min-width:0}
+  .row{display:block;padding:0;margin:0;border-top:0;min-width:0;width:42.5vw;justify-self:start}
+  .wcat .row:nth-of-type(even){justify-self:end}
+  .wcat .row:nth-of-type(even) .cap{text-align:right}
+  .row .card{display:block;position:relative;will-change:transform,opacity;backface-visibility:hidden}
+  .row .th{display:block;width:100%;overflow:hidden}   /* v27: own frame, so inside-pushes stay in their slot */
+  .row .th img{will-change:transform,opacity}
+  .row .th img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#ffffff14}
+  .row .th.v img{aspect-ratio:4/5}
+  .row .cap{display:block;padding-top:6px;text-shadow:0 1px 2px rgba(0,0,0,.8),0 2px 12px rgba(0,0,0,.6)}
+  .row .n{color:#ffffffc0;font-size:11px;margin-right:.45em}
+  .row .t{font-size:12px;line-height:1.05;font-weight:800}
+  .row .c,.row .d,.row .m{display:none}
+  .para{left:var(--gutter);width:auto;font-size:17px}
+  .stmt{font-size:clamp(30px,10vw,64px)}
+  .about .stmt{font-size:8.6vw;line-height:1.02}   /* v24: more leading so the comma / italic tails don't run into the next line */
+  .home-name{font-size:clamp(44px,15vw,90px)}
+  .fwrap,.fwrap.port{grid-template-columns:1fr;align-items:start}
+  .pg.film{justify-content:flex-start;overflow-y:auto;background:rgba(0,0,0,.72)}
+  .screen,.screen video{max-height:62vh;justify-self:stretch}
+  .finfo .h{font-size:26px}.finfo .d{font-size:17px}
+  .ct-grid .v,.ct-grid .wl:has(>.ct>.v){font-size:clamp(24px,8.2vw,44px)}
+}
+@media (prefers-reduced-motion:reduce){.blob{animation:none}}
+/* clip-switch transition layers (built by site.js) */
+#bg .tx{position:absolute;inset:0;z-index:3;pointer-events:none;will-change:transform,opacity}
+#bg canvas.tx{width:100%;height:100%}
