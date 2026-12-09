@@ -190,19 +190,6 @@ window.FILMS = [
   ]
  },
  {
-  "id": "shufersal-peppers",
-  "title": "How to Choose Peppers",
-  "category": "Commercials & Brand Films",
-  "line": "Shufersal — produce tip film with the chain's farmers, building trust in its fresh vegetables.",
-  "client": "Shufersal",
-  "aspect": "1280/720",
-  "videos": [
-   {
-    "src": "https://eladasulin.github.io/media/shufersal-peppers.mp4"
-   }
-  ]
- },
- {
   "id": "showreel-2024",
   "title": "Showreel 2024",
   "category": "Commercials & Brand Films",

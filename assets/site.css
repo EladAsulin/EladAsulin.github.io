@@ -152,7 +152,8 @@ html.intro .loader{display:block}
 /* v20 (Elad 8.12, mobile): no shade. With no room beside the headline the names run full height under it in a quiet pale blue,
    so the amber headline reads on top */
 #loader.over .col{mix-blend-mode:normal;color:rgba(214,228,255,.4)}
-.heading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:fit-content;max-width:15em;text-wrap:balance;text-align:right;font-size:clamp(30px,2.78vw,40px);font-weight:900;line-height:.9;text-transform:uppercase;letter-spacing:-.01em;mix-blend-mode:difference;z-index:5;visibility:hidden}
+/* v25 (Elad 9.12 "the opening text is too small and aligned right, not left"): desktop headline left-aligned and ~1.45x bigger (40->58px at 1440, 35.6->51.6px at 1280). Phones (<768) unchanged */
+.heading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:fit-content;max-width:15em;text-wrap:balance;text-align:left;font-size:clamp(44px,4.03vw,58px);font-weight:900;line-height:.9;text-transform:uppercase;letter-spacing:-.01em;mix-blend-mode:difference;z-index:5;visibility:hidden}
 .heading .line{position:relative;display:block;overflow:hidden;line-height:92%}
 .heading .ct{position:relative;z-index:1;display:block;visibility:hidden}
 .heading .mk{position:absolute;inset:0;background:var(--wipe);transform:scaleX(0);transform-origin:right center}
@@ -175,10 +176,10 @@ html.fine,html.fine a,html.fine button{cursor:none}
 
 /* ---------- mobile ---------- */
 @media (max-width:991px){
-  .heading{width:64%;text-align:center;font-size:clamp(15px,4.2vw,22px)}
+  .heading{width:64%;text-align:left;font-size:clamp(15px,4.2vw,22px)}   /* v25: left on tablets too (Elad 9.12) */
 }
 @media (max-width:767px){
-  .heading{width:90vw;max-width:none;font-size:12.4vw;line-height:.9}   /* v20: mobile headline ~90% of the width */
+  .heading{width:90vw;max-width:none;text-align:center;font-size:12.4vw;line-height:.9}   /* v20: mobile headline ~90% of the width; v25: stays centred on phones (Elad 9.12, desktop-only change) */
   /* v22 mobile (Elad 8.12 "the centre stays, the height changes"): logo + nav (28px) as one left-aligned block, a little above the
      middle of the screen. --bt = block top, --mtop = where content that would sit under it starts (just below the block) */
   :root{--navfs:28px;--bt:calc(40vh - 64px);--mtop:calc(var(--bt) + 26px + 3*28px + 26px)}

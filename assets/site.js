@@ -610,6 +610,14 @@ function intro() {
 
 /* ================= boot ================= */
 startBg();
+// v25 (Elad 9.12 "the Work page opens by itself"): a reload or Back/Forward brings back the last hash the visitor was on (#work,
+// a film...), so the opening dived straight into Work. Only a real link / typed URL (navigation type 'navigate') keeps its hash;
+// any other load starts at Home. Same for a page restored from the back/forward cache.
+const navType = () => { try { const e = performance.getEntriesByType('navigation')[0]; if (e && e.type) return e.type; } catch (e) {}
+  const t = performance.navigation && performance.navigation.type; return t === 1 ? 'reload' : t === 2 ? 'back_forward' : 'navigate'; };
+const dropHash = () => history.replaceState(history.state, '', location.pathname + location.search);
+if (location.hash && navType() !== 'navigate') dropHash();
+addEventListener('pageshow', e => { if (e.persisted && location.hash) { dropHash(); lastWorkHash = null; render(parse()); enter(); } });
 if (parse().p === 'work') lastWorkHash = location.hash;
 const boot = () => {
   render(parse());

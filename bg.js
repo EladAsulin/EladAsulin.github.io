@@ -42,7 +42,6 @@ window.BG = [
   {"id": "xl-cup-2019-a", "group": "xl-cup-2019", "desktop": "bg/r-xl-cup-2019-a-1080.mp4", "mobile": "bg/r-xl-cup-2019-a-720.mp4", "poster": "bg/r-xl-cup-2019-a.jpg"},
   {"id": "mia-chips-a", "group": "mia-chips", "desktop": "bg/r-mia-chips-a-1080.mp4", "mobile": "bg/r-mia-chips-a-720.mp4", "poster": "bg/r-mia-chips-a.jpg"},
   {"id": "we4g-a", "group": "we4g", "desktop": "bg/r-we4g-a-1080.mp4", "mobile": "bg/r-we4g-a-720.mp4", "poster": "bg/r-we4g-a.jpg"},
-  {"id": "shufersal-peppers-a", "group": "shufersal-peppers", "desktop": "bg/r-shufersal-peppers-a-1080.mp4", "mobile": "bg/r-shufersal-peppers-a-720.mp4", "poster": "bg/r-shufersal-peppers-a.jpg"},
   {"id": "histadrut-pensioners-a", "group": "histadrut-pensioners", "desktop": "bg/r-histadrut-pensioners-a-1080.mp4", "mobile": "bg/r-histadrut-pensioners-a-720.mp4", "poster": "bg/r-histadrut-pensioners-a.jpg"},
   {"id": "histadrut-learn-a", "group": "histadrut-learn", "desktop": "bg/r-histadrut-learn-a-1080.mp4", "mobile": "bg/r-histadrut-learn-a-720.mp4", "poster": "bg/r-histadrut-learn-a.jpg"},
   {"id": "yeshurun-a", "group": "yeshurun", "desktop": "bg/r-yeshurun-a-1080.mp4", "mobile": "bg/r-yeshurun-a-720.mp4", "poster": "bg/r-yeshurun-a.jpg"},
