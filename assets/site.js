@@ -84,11 +84,16 @@ function pickNext(hist) {   // hist = indices already played, newest last (the w
   return rnd(parts.filter(i => n(i) === lo));   // the parts of this group played fewest times
 }
 window.__bgPickNext = pickNext; window.__bgPickFirst = pickFirst;   // used by the test script only
-const srcOf = c => (small() ? (c.mobile || c.desktop) : (c.desktop || c.mobile));
+/* v37 (Elad 10.12): vertical 9:16 files ("mobile" + "mposter", hand-framed in Resolve) ONLY on a phone held upright:
+   narrow (<768), portrait, touch (not a fine pointer). A small landscape screen keeps the old 16:9 720 file ("mland");
+   tablets and desktop are unchanged (desktop file). */
+const vert = () => small() && innerHeight > innerWidth && !fine;
+const srcOf = c => (vert() ? (c.mobile || c.mland || c.desktop) : small() ? (c.mland || c.mobile || c.desktop) : (c.desktop || c.mland || c.mobile));
+const posterOf = c => (vert() && c.mposter) || c.poster;
 function layer(i) {
   const c = BG[i], a = document.createElement('div'), v = document.createElement('video');
   a.className = 'ap'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-  v.preload = 'auto'; if (c.poster) v.poster = c.poster; v.src = srcOf(c);
+  v.preload = 'auto'; if (posterOf(c)) v.poster = posterOf(c); v.src = srcOf(c);
   a.appendChild(v); $('#bg').appendChild(a);
   const L = { a, v, i };
   v.addEventListener('ended', () => { if (BGP.cur === L) advance() });
@@ -361,12 +366,14 @@ function bind(r, was) {
   const wp = $('#wpanel');
   if (wp) {
     const sw = scroller(wp);
+    accordion(wp, r);   // v36: desktop only; before the scroll restore so the open lists already have their height
     if (r.cat) { const c = $('#cat-' + r.cat, wp); if (c) sw.scrollTop = c.offsetTop - (small() ? 0 : 60) + (small() ? wp.offsetTop - innerHeight * .12 : 0); }
     else if (was === 'film') sw.scrollTop = lastWorkScroll;
     $$('.row', wp).forEach(row => {
       row.addEventListener('mouseenter', () => { wp.classList.add('hov'); row.classList.add('hv'); peek(row.dataset.id) });
       row.addEventListener('mouseleave', () => { wp.classList.remove('hov'); row.classList.remove('hv'); peek(null) });
     });
+    peekPreload();   // v35: desktop only (no-op on phones / touch)
   }
   const v = $('.pg.film video');
   if (v) {
@@ -418,12 +425,152 @@ function cardsIn() {
   }));
   ScrollTrigger.refresh();
 }
+/* v36 desktop Work (Elad 10.12 "the category list 200% bigger, the list opens only when you click it and closes when you click it"):
+   every category starts closed (heading only); its heading becomes a button (aria-expanded / aria-controls) that opens or closes
+   its own list with a height tween (io ease, 0.6 s) and staggered rows. Several can be open. Which ones are open is remembered for
+   the visit, so Back from a film returns to the same open lists and scroll; a #work/<category> link opens that category.
+   Built only when peekFx() (fine pointer, >=768px): phones and touch keep the live markup untouched. */
+const WOPEN = new Set();
+function accordion(wp, r) {
+  if (!peekFx()) return;
+  if (r.cat) WOPEN.add(r.cat);
+  const refresh = () => { if (window.ScrollTrigger) ScrollTrigger.refresh(); };
+  $$('.wcat', wp).forEach(cat => {
+    const h = $('h2', cat), key = cat.id.slice(4), rows = $$('.row', cat);
+    const list = document.createElement('div'); list.className = 'wlist'; list.id = 'wl-' + key; list.append(...rows); cat.appendChild(list);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'wtog'; b.setAttribute('aria-controls', list.id);
+    b.innerHTML = `<span>${h.innerHTML}</span><i class="wi" aria-hidden="true"></i>`; h.replaceChildren(b);
+    const set = (open, anim) => {
+      b.setAttribute('aria-expanded', String(open)); cat.classList.toggle('open', open); list.inert = !open;
+      if (open) WOPEN.add(key); else WOPEN.delete(key);
+      b.dataset.cursor = open ? 'Close' : 'Open';
+      if (anim && b.matches(':hover') && cur) $('.lbl', cur).textContent = b.dataset.cursor;
+      const D = anim && !reduced ? .6 : 0, e = ease('io', 'power3.inOut'), rcs = rows.map(x => $$('.rc', x));
+      G.killTweensOf(list); rcs.forEach(x => G.killTweensOf(x));
+      if (!D) { G.set(list, { height: open ? 'auto' : 0 }); rcs.forEach(x => G.set(x, { clearProps: 'opacity,transform' })); refresh(); return; }
+      if (open) {
+        G.fromTo(list, { height: list.offsetHeight }, { height: 'auto', duration: D, ease: e, onComplete: refresh });
+        rcs.forEach((x, k) => G.fromTo(x, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: .45, ease: 'power2.out', delay: .08 + Math.min(k, 14) * .035, clearProps: 'opacity,transform' }));
+      } else {
+        G.to(list, { height: 0, duration: D, ease: e, onComplete: refresh });
+        rcs.forEach(x => G.to(x, { opacity: 0, duration: .3, ease: 'power1.out' }));
+      }
+    };
+    set(WOPEN.has(key), false);
+    b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true', true));
+  });
+}
 function stopFilm() { const v = $('.pg.film video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } holdBg(false); }
 function peek(id) {
   const p = $('#peek'); if (!p) return;
+  if (peekFx()) return peekDesk(p, id);   // v35: desktop only; phones / touch keep the original below
   if (!id || small()) { p.classList.remove('on'); return; }
   p.style.backgroundImage = `url(p/${id}.jpg)`; p.classList.add('on');
 }
+/* v35 desktop side preview (Elad 10.12): bigger, centred in height (CSS), sized per film aspect, and film -> film is never a cut:
+   one of 15 transitions, random, never the same twice in a row, all inside the fixed frame (#peek is overflow:hidden).
+   Old and new are both on screen: the old image (whatever state it is in, even mid-transition) is wrapped in .po, the new
+   film is a .pl layer on top. A new hover kills the running timeline and starts from the frozen current state, so fast sweeps
+   never pile up and never show an empty frame. The first appearance and the exit keep the original clip-path open/close. */
+const PMQ = matchMedia('(min-width:768px) and (hover:hover) and (pointer:fine)');
+const peekFx = () => !!(fine && G && PMQ.matches);
+const PK = { id: null, tl: null, off: 0, exitT: 0, last: 0, want: null };
+function peekSize(id) {   // Elad 10.12 "smaller, so it doesn't touch": the biggest box that fits between the nav (+24px) and the list (-20px),
+  // 6vh above and below; the film's aspect is fitted inside it (vertical films as tall as allowed) and it is centred in that gap
+  const f = FILMS.find(x => x.id === id), r = f ? ratio(f) : 16 / 9, iw = innerWidth, ih = innerHeight;
+  const navR = Math.max(0, ...$$('.nav a').map(a => a.getBoundingClientRect().right)), list = $('#wpanel');
+  const L = navR + 24, R = (list ? list.getBoundingClientRect().left : iw / 2) - 20, bw = Math.max(0, R - L);
+  const st = $('.wstmt'), sr = st && st.getBoundingClientRect();   // and clear of the big "Selected work" title below it (24px)
+  const bh = Math.min(ih * .88, sr && sr.height && sr.right > L ? 2 * (sr.top - 24 - ih / 2) : Infinity);
+  const w = Math.floor(Math.min(bw, bh * r)), h = Math.floor(w / r);
+  return { width: w, height: h, right: Math.round(iw - (L + R) / 2 - w / 2) };
+}
+const pLayer = id => { const d = document.createElement('div'); d.className = 'pl'; d.style.backgroundImage = `url(p/${id}.jpg)`; return d; };
+function peekDesk(p, id) {
+  clearTimeout(PK.exitT);
+  if (!id) { PK.exitT = setTimeout(() => { p.classList.remove('on'); PK.off = performance.now(); }, 60); return; }
+  const showing = p.classList.contains('on') || performance.now() - PK.off < 480;   // still (partly) open
+  if (!showing || !PK.id) {   // first appearance: the original clip-path open, at this film's size
+    if (PK.tl) PK.tl.kill(); PK.tl = null; G.killTweensOf(p);
+    G.set(p, peekSize(id)); p.replaceChildren(pLayer(id)); PK.id = id; p.classList.add('on'); return;
+  }
+  p.classList.add('on');
+  if (id === PK.id) { PK.want = null; return; }
+  const im = peekImg(id); PK.want = id;   // the old film stays until the new poster is decoded: never an empty frame
+  if (im.complete && im.naturalWidth) { PK.want = null; peekSwap(p, id); return; }
+  im.addEventListener('load', () => { if (PK.want === id && p.classList.contains('on')) { PK.want = null; if (id !== PK.id) peekSwap(p, id); } }, { once: true });
+}
+const PIMG = {};
+function peekImg(id) { let im = PIMG[id]; if (!im) { im = PIMG[id] = new Image(); im.decoding = 'async'; im.src = `p/${id}.jpg`; } return im; }
+function peekPreload() {   // desktop Work page: all posters, one at a time in idle time, so hovers never wait
+  if (!peekFx()) return;
+  const ids = FILMS.map(f => f.id), idle = window.requestIdleCallback || (f => setTimeout(f, 60)); let k = 0;
+  const step = () => { if (k >= ids.length) return; const im = peekImg(ids[k++]); if (im.complete) return idle(step);
+    const next = () => { im.removeEventListener('load', next); im.removeEventListener('error', next); idle(step); };
+    im.addEventListener('load', next); im.addEventListener('error', next); };
+  setTimeout(() => idle(step), 1200);
+}
+addEventListener('resize', () => { const p = $('#peek'); if (p && PK.id && peekFx() && !PK.tl) G.set(p, peekSize(PK.id)); });
+const cells = (N, id, rows, cols) => {   // N becomes a stack of clipped copies of the new poster (blinds / checker)
+  N.style.backgroundImage = 'none'; const out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const d = pLayer(id), t = r / rows * 100, b = 100 - (r + 1) / rows * 100, l = c / cols * 100, rt = 100 - (c + 1) / cols * 100;
+    const cy = (r + .5) / rows * 100, cx = (c + .5) / cols * 100;
+    d._from = `inset(${cy}% ${100 - cx}% ${100 - cy}% ${cx}%)`;
+    d._to = `inset(${Math.max(0, t - .4)}% ${Math.max(0, rt - .4)}% ${Math.max(0, b - .4)}% ${Math.max(0, l - .4)}%)`;   // slight overlap: no seams
+    N.appendChild(d); out.push(d);
+  }
+  return out;
+};
+const PTX = [null,
+  (tl, O, N, D, e) => tl.fromTo(N, { xPercent: 100 }, { xPercent: 0, duration: D, ease: e }, 0).to(O, { xPercent: -100, duration: D, ease: e }, 0),    // 1 push left
+  (tl, O, N, D, e) => tl.fromTo(N, { xPercent: -100 }, { xPercent: 0, duration: D, ease: e }, 0).to(O, { xPercent: 100, duration: D, ease: e }, 0),   // 2 push right
+  (tl, O, N, D, e) => tl.fromTo(N, { yPercent: 100 }, { yPercent: 0, duration: D, ease: e }, 0).to(O, { yPercent: -100, duration: D, ease: e }, 0),    // 3 push up
+  (tl, O, N, D, e, p) => {   // 4 duotone flash (site blue -> amber) over a blur cross-dissolve
+    const fx = document.createElement('div'); fx.className = 'pfx'; fx.style.cssText = 'background:linear-gradient(120deg,#0a3cc8,#f5c337);mix-blend-mode:color;opacity:0'; p.appendChild(fx);
+    tl.fromTo(N, { opacity: 0, filter: 'blur(14px)' }, { opacity: 1, filter: 'blur(0px)', duration: D, ease: 'power2.inOut' }, 0)
+      .to(fx, { opacity: .85, duration: D * .45, ease: 'power2.out' }, 0).to(fx, { opacity: 0, duration: D * .55, ease: 'power2.in' }, D * .45);
+  },
+  (tl, O, N, D, e) => tl.fromTo(N, { xPercent: 100 }, { xPercent: 0, duration: D, ease: e }, 0).to(O, { xPercent: -30, duration: D, ease: e }, 0),     // 5 parallax slide
+  (tl, O, N, D, e) => tl.fromTo(N, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: D, ease: e }, 0)                  // 6 wipe from the left
+      .to(O, { scale: 1.06, duration: D, ease: e }, 0),
+  (tl, O, N, D, e) => tl.fromTo(N, { clipPath: 'circle(0% at 50% 50%)', scale: 1.1 }, { clipPath: 'circle(75% at 50% 50%)', scale: 1, duration: D, ease: e }, 0),   // 7 iris
+  (tl, O, N, D, e) => tl.fromTo(N, { clipPath: 'polygon(0% 0%, 0% 0%, 0% 0%)' }, { clipPath: 'polygon(0% 0%, 210% 0%, 0% 210%)', duration: D, ease: e }, 0),     // 8 diagonal wipe
+  (tl, O, N, D, e, p, id) => cells(N, id, 6, 1).forEach((d, k) =>                                                                                    // 9 venetian blinds
+      tl.fromTo(d, { clipPath: d._from }, { clipPath: d._to, duration: D * .7, ease: e }, k * D * .06)),
+  (tl, O, N, D, e) => tl.fromTo(N, { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: D, ease: e }, 0)                  // 10 split from the centre
+      .to(O, { scale: 1.08, duration: D, ease: e }, 0),
+  (tl, O, N, D, e) => tl.fromTo(N, { scale: 1.15, opacity: 0 }, { scale: 1, opacity: 1, duration: D, ease: e }, 0)                                  // 11 zoom-through
+      .to(O, { scale: 1.1, duration: D, ease: e }, 0),
+  (tl, O, N, D, e, p, id) => { const cs = cells(N, id, 3, 4), order = cs.map((_, k) => k).sort(() => Math.random() - .5);                         // 12 checker
+    cs.forEach((d, k) => tl.fromTo(d, { clipPath: d._from }, { clipPath: d._to, duration: D * .5, ease: e }, order[k] / cs.length * D * .5)); },
+  (tl, O, N, D, e) => { const m = 'linear-gradient(90deg,#000 calc(var(--m) * 1%),transparent calc(var(--m) * 1% + 30%))';                       // 13 soft-edge wipe
+    N.style.maskImage = N.style.webkitMaskImage = m;
+    tl.fromTo(N, { '--m': -30 }, { '--m': 100, duration: D, ease: e }, 0).to(O, { xPercent: 0, scale: 1.04, duration: D, ease: e }, 0); },
+  (tl, O, N, D, e) => tl.fromTo(N, { rotation: -14, scale: 1.5, opacity: 0 }, { rotation: 0, scale: 1, duration: D, ease: e }, 0)                  // 14 rotate-in, clipped
+      .to(N, { opacity: 1, duration: D * .4, ease: 'power1.out' }, 0).to(O, { scale: 1.08, duration: D, ease: e }, 0),
+  (tl, O, N, D, e) => tl.fromTo(N, { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: D, ease: e }, 0)                                // 15 stretch-squeeze
+      .fromTo(O, { transformOrigin: '100% 50%' }, { scaleX: 0, duration: D, ease: e }, 0)];
+function peekSwap(p, id, k) {
+  if (PK.tl) { PK.tl.kill(); PK.tl = null; }   // freeze where it is; that frozen picture is the outgoing image
+  const O = document.createElement('div'); O.className = 'po'; O.append(...p.childNodes);
+  const N = pLayer(id); p.append(O, N);
+  if (!k) { do k = 1 + Math.floor(Math.random() * 15); while (k === PK.last); }
+  PK.last = k; PK.id = id;
+  const D = reduced ? .3 : .62, e = ease('io', 'power3.inOut');
+  const tl = G.timeline({ onComplete: () => { p.replaceChildren(pLayer(id)); if (PK.tl === tl) PK.tl = null; } });
+  tl.to(p, { ...peekSize(id), duration: D, ease: e }, 0);   // aspect change: the frame itself eases to the new size (right edge and centre fixed)
+  PTX[k](tl, O, N, D, e, p, id);
+  return PK.tl = tl;
+}
+window.__peekDemo = (k, id) => {   // test hook: plays transition k (1-15) to film id (default: the next film)
+  const p = $('#peek'); if (!p || !peekFx()) return null;
+  clearTimeout(PK.exitT);
+  if (!PK.id) { PK.id = FILMS[0].id; G.set(p, peekSize(PK.id)); p.replaceChildren(pLayer(PK.id)); }
+  p.classList.add('on');
+  if (!id) { const i = FILMS.findIndex(f => f.id === PK.id); id = FILMS[(i + 1) % FILMS.length].id; }
+  return peekSwap(p, id, k);
+};
 
 /* page enter: bar wipes in a staircase (statements) / white difference blocks per row (lists) */
 function enter() {

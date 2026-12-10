@@ -241,3 +241,43 @@ html.fine,html.fine a,html.fine button{cursor:none}
 /* clip-switch transition layers (built by site.js) */
 #bg .tx{position:absolute;inset:0;z-index:3;pointer-events:none;will-change:transform,opacity}
 #bg canvas.tx{width:100%;height:100%}
+
+/* v35 desktop only (fine pointer, >=768px; phones and touch tablets stay exactly as live).
+   Elad 10.12: the side preview is centred in height and as big as fits without touching anything ("smaller, so it doesn't touch"):
+   site.js (peekSize) measures the gap between the nav links' right edge (+24px) and the Work list (-20px), 6vh above and below,
+   fits the film's aspect inside it and centres the frame in that gap; it animates the frame between sizes. Was: top-left beside
+   the nav, width 50% - navw - 4 gutters (348x196 at 1440). Film -> film is never a cut: 15 transitions, all inside the frame
+   (#peek is overflow:hidden). The CSS width below is only a safe fallback until the script sizes it. */
+@media (min-width:768px) and (hover:hover) and (pointer:fine){
+  #peek{left:auto;right:calc(50vw + 2*var(--gutter));top:50%;transform:translateY(-50%);
+    width:min(calc(50vw - var(--navw) - 2*var(--gutter) - 24px),calc(88vh * 16 / 9));overflow:hidden;background:#02061a;contain:paint}
+  #peek .pl{position:absolute;inset:0;background:center/cover no-repeat}
+  #peek .po{position:absolute;inset:0}
+  #peek .pfx{position:absolute;inset:0;pointer-events:none}
+  /* Elad 10.12: panel .74 -> .52 -> .62, then a left-to-right ramp: .62 near the panel's left edge, softened by a 100px fade-in from 0 (Elad: seam less sharp), to solid black at 90vw (the last 10% of the frame). Panel = right 50%, so 90vw = 80% of the panel */
+  .wpanel{background:linear-gradient(to right,rgba(0,0,0,0) 0,rgba(0,0,0,.62) 100px,#000 80%,#000 100%);text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  /* v36 (Elad 10.12 "200% bigger"): category label 24px -> 48px (padding and min-width scaled with it), shrinking only where the
+     longest label would not fit the panel; it is the accordion's button (site.js accordion), with a + that turns into a - when open */
+  .wcat{margin:0 0 14px}
+  .wcat h2{text-shadow:none;font-size:var(--hfs);padding:calc(var(--hfs) / 6) calc(var(--hfs) / 2);min-width:calc(var(--hfs) * 9.42);margin:0;max-width:100%;
+    --hfs:clamp(28px,calc((50vw - 2*var(--gutter)) / 17.5),48px)}
+  .wcat h2:has(>.wtog){padding:0}
+  .wtog{display:flex;align-items:center;justify-content:space-between;gap:.5em;width:100%;padding:calc(var(--hfs) / 6) calc(var(--hfs) / 2);text-align:left;color:#000;line-height:inherit;white-space:nowrap}
+  .wi{position:relative;flex:none;width:.4em;height:.4em}
+  .wi::before,.wi::after{content:"";position:absolute;left:0;right:0;top:50%;height:.09em;margin-top:-.045em;background:currentColor;transition:transform .6s var(--io)}
+  .wi::after{transform:rotate(90deg)}
+  .wcat.open .wi::after{transform:rotate(0deg)}
+  .wlist{height:0;overflow:hidden}
+  .wlist::before{content:"";display:block;height:10px}
+  .wlist::after{content:"";display:block;height:18px}
+  /* Elad 10.12 "the divider more delicate": was 1px #ffffff1a; now a hairline (0.5px on retina) at lower contrast.
+     The 1px border stays (transparent) so no row moves; the line is drawn on top of it */
+  .row{border-top-color:transparent}
+  .row::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:rgba(255,255,255,.075);transform-origin:0 0;pointer-events:none}
+}
+@media (min-width:768px) and (hover:hover) and (pointer:fine) and (min-resolution:2dppx){.row::before{transform:scaleY(.5);background:rgba(255,255,255,.1)}}
+/* Elad 10.12: on the Work page (desktop only) the background film slides 20% to the left, so its frame sits beside the list. The strip it uncovers on the right is under the near-black end of the list panel */
+@media (min-width:768px) and (hover:hover) and (pointer:fine){
+  #bg{transition:transform .9s cubic-bezier(.65,0,.35,1)}
+  html[data-page=work] #bg{transform:translateX(-20%)}
+}
